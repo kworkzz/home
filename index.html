@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html data-hue="dots" lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -285,7 +285,7 @@ footer{display:flex;justify-content:space-between;align-items:center;border-top:
    <button class="np" id="np-trigger" type="button"><div id="np-art">▶</div><div class="meta"><b>Shot</b><span id="np-status">plenka · tap to play</span></div></button>
   
   </section>
-  <footer><span class="dim">updated 10.12.2026 | inspired by miho.adhd.pet</span><span class="themes"><button data-h="dots" style="background:radial-gradient(circle,#bbb 1.3px,transparent 1.8px) 0 0/6px 6px padding-box,#282828" aria-label="точки" title="точки"></button><button data-h="" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#1b6a9c" aria-label="синяя" title="синяя"></button><button data-h="pink" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#c0508c" aria-label="розовая" title="розовая"></button><button data-h="red" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#b02c44" aria-label="красная" title="красная"></button><button data-h="ocean" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#1c9c94" aria-label="океан" title="океан"></button><button class="btn" id="theme">light</button></span></footer>
+  <footer><span class="dim">updated 10.12.2026 | inspired by miho.adhd.pet</span><span class="themes"><button data-h="dots" style="background:radial-gradient(circle,#bbb 1.3px,transparent 1.8px) 0 0/6px 6px padding-box,#282828" aria-label="dots" title="dots"></button><button data-h="" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#1b6a9c" aria-label="blue" title="blue"></button><button data-h="pink" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#c0508c" aria-label="pink" title="pink"></button><button data-h="red" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#b02c44" aria-label="red" title="red"></button><button data-h="ocean" style="background:repeating-conic-gradient(#000a 0 25%,transparent 0 50%) 0 0/8px 8px,#1c9c94" aria-label="ocean" title="ocean"></button><button class="btn" id="theme">light</button></span></footer>
  </div>
 </main>
 <div id="ss" hidden><div id="logo">bleh :P</div><div id="resume">tap anywhere to resume</div></div>
@@ -539,7 +539,7 @@ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
   if((root.dataset.hue||'')===b.dataset.h)return;
   ripple(b,()=>{setHue(b.dataset.h);renderDots()});save('nova-hue',b.dataset.h);
 });
-setMode(load('nova-theme')||'dark');setHue(load('nova-hue')||'');
+setMode(load('nova-theme')||'dark');setHue(load('nova-hue')??'dots'); /* по умолчанию тёмные точки */
 const img=$('#logoimg');
 img.onload=()=>{img.hidden=false;cv.hidden=true};
 img.src=LOGO;
