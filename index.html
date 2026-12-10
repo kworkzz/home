@@ -248,6 +248,8 @@ footer{display:flex;justify-content:space-between;align-items:center;border-top:
   :root:not([data-hue="dots"]) .win{box-shadow:9px 9px 0 rgba(0,0,0,.5)}
   :root:not([data-hue="dots"]) .win::after{display:none}
   :root[data-theme="light"]:not([data-hue="dots"]) .win{box-shadow:9px 9px 0 rgba(20,30,80,.25)}
+  #art,#logoimg,h1{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #logoimg::selection,h1::selection{background:transparent}
 </style>
 </head>
 <body>
@@ -255,7 +257,7 @@ footer{display:flex;justify-content:space-between;align-items:center;border-top:
 <main>
  <div class="side">
   <div class="dim">logo isn't ready yet btw кстати</div>
-  <img id="logoimg" alt="" hidden>
+  <img id="logoimg" alt="" draggable="false" hidden>
   <canvas id="art" width="60" height="60" aria-hidden="true"></canvas>
   <h1>kworkz</h1>
   <div class="dim">probably online right now</div>
@@ -671,10 +673,30 @@ const dc=$('#dots'),dx=dc.getContext('2d');
 let mx=-999,my=-999,pts=[];
 function buildDots(){
   dc.width=innerWidth;dc.height=innerHeight;pts=[];
-  for(let y=23;y<innerHeight+46;y+=46)for(let x=23;x<innerWidth+46;x+=46)pts.push({x,y,ox:0,oy:0});
+  for(let y=23;y<innerHeight+46;y+=46)for(let x=23;x<innerWidth+46;x+=46)pts.push({x,y,ox:0,oy:0,vx:0,vy:0});
 }
 addEventListener('resize',buildDots);
-addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+addEventListener('pointermove',e=>{
+  /* желе: курсор тянет точки за собой по направлению движения */
+  if(mx>-999&&!calm){
+    const sx=Math.max(-40,Math.min(40,e.clientX-mx)),sy=Math.max(-40,Math.min(40,e.clientY-my));
+    for(const d of pts){
+      const f=1-Math.hypot(d.x-e.clientX,d.y-e.clientY)/100;
+      if(f>0){d.vx+=sx*f*.065;d.vy+=sy*f*.065}
+    }
+  }
+  mx=e.clientX;my=e.clientY;
+});
+/* всплеск по клику на фоне */
+let splashes=[],lastStep=performance.now();
+addEventListener('pointerdown',e=>{
+  if(document.documentElement.dataset.hue!=='dots'||e.target.closest('.win,.side,#player-bar,#ss,button,a'))return;
+  splashes.push({t:performance.now(),x:e.clientX,y:e.clientY});
+  if(!calm)for(const d of pts){
+    const ax=d.x-e.clientX,ay=d.y-e.clientY,r=Math.hypot(ax,ay)||1,f=1-r/150;
+    if(f>0){d.vx+=ax/r*f*8;d.vy+=ay/r*f*8}
+  }
+});
 addEventListener('pointerup',e=>{if(e.pointerType==='touch')mx=my=-999});
 document.addEventListener('pointerleave',()=>mx=my=-999);
 buildDots();
@@ -695,10 +717,24 @@ function renderDots(now=performance.now()){
     else{head=p*(streak.len+260);fade=Math.sin(Math.PI*p)}
   }
   dx.clearRect(0,0,dc.width,dc.height);
+  /* физика идёт шагами по 1/60 с, чтобы на 144 Гц не было быстрее */
+  const steps=Math.min(4,Math.floor((now-lastStep)/16.6));
+  if(steps>0)lastStep=now;
+  splashes=splashes.filter(q=>now-q.t<900);
+  for(const q of splashes){
+    const a=Math.max(0,(now-q.t)/900),k=a*2.2-1,grow=a<.45?1+2.7*k**3+1.7*k**2:1; /* лёгкий перелёт */
+    const rad=Math.max(1,70*grow),col=light?'0,0,0':'255,255,255';
+    const g=dx.createRadialGradient(q.x,q.y,0,q.x,q.y,rad);
+    g.addColorStop(0,'rgba('+col+','+.2*(1-a)+')');g.addColorStop(1,'rgba('+col+',0)');
+    dx.fillStyle=g;dx.beginPath();dx.arc(q.x,q.y,rad,0,7);dx.fill();
+  }
   for(const d of pts){
     const vx=d.x-mx,vy=d.y-my,r=Math.hypot(vx,vy)||1;
     const f=calm?0:Math.max(0,1-r/110)*28;
-    d.ox+=(vx/r*f-d.ox)*.12;d.oy+=(vy/r*f-d.oy)*.12;
+    for(let n=0;n<steps;n++){ /* пружина: .07 жёсткость, .87 затухание */
+      d.vx=(d.vx+(vx/r*f-d.ox)*.07)*.87;d.vy=(d.vy+(vy/r*f-d.oy)*.07)*.87;
+      d.ox+=d.vx;d.oy+=d.vy;
+    }
     let glow=0;
     if(streak){
       const px=d.x-streak.x,py=d.y-streak.y;
@@ -710,12 +746,20 @@ function renderDots(now=performance.now()){
       if(ring<45)glow=Math.max(glow,(1-ring/45)*(1-age)*q.p);
     }
     glow=Math.max(glow,level*level*.8);
+    for(const q of splashes){
+      const a=Math.max(0,(now-q.t)/900),dist=Math.hypot(d.x-q.x,d.y-q.y),rad=40+a*90;
+      if(dist<rad)glow=Math.max(glow,(1-dist/rad)*Math.sin(Math.PI*Math.min(1,a*1.2+.05)));
+    }
     const base=light?170:85,top=light?0:255,c=Math.round(base+(top-base)*Math.min(1,glow*1.6));
     dx.fillStyle='rgb('+c+','+c+','+c+')';
     dx.beginPath();dx.arc(d.x+d.ox,d.y+d.oy,2.5+glow*2,0,7);dx.fill();
   }
 }
 (function loop(now){listen(now);renderDots(now);requestAnimationFrame(loop)})(performance.now());
+
+/* лого нельзя выделить и перетащить */
+for(const ev of ['mousedown','dragstart','selectstart','contextmenu'])
+  document.querySelector('.side').addEventListener(ev,e=>{if(e.target.closest('#art,#logoimg,h1'))e.preventDefault()});
 
 /* глазки по клику на лого */
 document.querySelector('.side').addEventListener('click',e=>{
